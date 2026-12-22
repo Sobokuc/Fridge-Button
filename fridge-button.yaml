@@ -1,0 +1,85 @@
+esphome:
+  name: fridge-button
+  friendly_name: Fridge Button
+  on_boot:
+    priority: -100
+    then:
+      - servo.write:
+          id: fridge_servo
+          level: 0%   # neutral position on boot
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  output_power: 17dB
+  fast_connect: true
+  ap:
+    ssid: "Fridge-Button-Fallback"
+
+captive_portal:
+
+# 50 Hz PWM on GPIO18 for the SG90
+output:
+  - platform: ledc
+    id: servo_pwm
+    pin: GPIO18
+    frequency: 50 Hz
+
+servo:
+  - id: fridge_servo
+    output: servo_pwm
+    auto_detach_time: 1s   # release the servo after moving so it does not buzz or heat up
+
+# Home Assistant button: press, then return
+button:
+  - platform: template
+    name: "Press fridge button"
+    on_press:
+      - servo.write:
+          id: fridge_servo
+          level: !lambda 'return id(press_level).state / 100.0;'
+      - delay: 600ms
+      - servo.write:
+          id: fridge_servo
+          level: 0%
+
+# Calibration slider: find the angle at which the button actually gets pressed
+number:
+  - platform: template
+    name: "Press strength"
+    id: press_level
+    min_value: -100
+    max_value: 100
+    step: 5
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+
+  - platform: template
+    name: "Servo position (test)"
+    min_value: -100
+    max_value: 100
+    step: 5
+    initial_value: 0
+    optimistic: true
+    set_action:
+      - servo.write:
+          id: fridge_servo
+          level: !lambda 'return x / 100.0;'
