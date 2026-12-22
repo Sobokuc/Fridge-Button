@@ -2,11 +2,30 @@
 
 An ESP32 + SG90 servo that physically presses your fridge's **Alarm off** button, triggered from Home Assistant.
 
-## Why
+## The story
 
-During rolling blackouts the freezer warms up, and when power comes back many fridges beep non-stop until someone presses the alarm button. There's usually no setting to turn this off. This device presses the button for you, from your phone or from an automation.
+Rolling blackouts are a normal part of life where I live, sometimes several times a day.
 
-No modding the fridge, no cutting wires: the servo sits on the panel and taps the button.
+Every time the power goes out, the freezer warms up a bit. When the power comes back, my Electrolux notices the temperature and starts beeping. And it doesn't stop until someone walks over and presses **Alarm off**. At 3 a.m. too.
+
+There's no setting to disable it. The only "official" fix is to cut the buzzer wire on the control board, and I didn't want to void the warranty or lose the alarm completely.
+
+So instead of touching the fridge's electronics, I built a tiny robot finger that presses the button for me.
+
+## How it works
+
+```
+Home Assistant  ──Wi-Fi──>  ESP32  ──PWM──>  SG90 servo  ──>  presses "Alarm off"
+ (button / automation)      (ESPHome)        (taped to the panel)
+```
+
+1. The SG90 servo is taped to the fridge panel, with its arm resting just above the **Alarm off** button.
+2. The ESP32 runs ESPHome and shows up in Home Assistant as a button called **Press fridge button**.
+3. When the button is pressed in Home Assistant, from the phone or from an automation, the ESP32 rotates the servo.
+4. The servo arm pushes the fridge button, holds it for 600 ms, and returns to its resting position.
+5. The beeping stops. 🎉
+
+The servo is released right after each move, so it doesn't buzz or heat up while idle. No modding, no cut wires, and it comes off in a minute.
 
 ## Hardware
 
